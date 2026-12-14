@@ -1,99 +1,45 @@
-# Numerical protocol used for the manuscript
+# Diffusion solver and learned policy
 
-## Fixed AMDI parameters
+Both selectors use the same deterministic propagation parameters and transfer operators. For each of six outer steps, AMDI first propagates the accepted field on its current tree. The selector then scores legal local actions. Hierarchy enforcement resolves the proposed refinements or coarsenings, and the solver transfers coefficients to the accepted tree. The calculation ends with the sixth tree update. [Publication configuration](../configs/publication.json)
 
-The deterministic propagation parameters are stored in `configs/publication.json` and are not retuned between AMDI and Learned AMDI.
+## Fixed propagation parameters
 
-```text
-alpha              0.010
-beta               0.0002
-tau                1e-7
-sigma_c            0.12
-refinement_decay   0.35
-h                  0.60
-initial_threshold  0.012
-min_level           2
-refine_fraction     0.10
-coarsen_fraction    0.10
-zeta                1e-6
-```
+| Parameter | Value | Parameter | Value |
+|---|---:|---|---:|
+| alpha | 0.010 | minimum level | 2 |
+| beta | 0.0002 | refinement fraction | 0.10 |
+| tau | 1 × 10⁻⁷ | coarsening fraction | 0.10 |
+| sigma_c | 0.12 | initial threshold | 0.012 |
+| refinement decay | 0.35 | zeta | 1 × 10⁻⁶ |
+| h | 0.60 | number of outer steps | 6 |
 
-## Learned policy
+The selected policy trains at 32 × 32 pixels. Transfer studies reuse it at 64 × 64 and 128 × 128 pixels.
 
-Actor input dimension: 6 local features.
+## Actor, critic and reward
 
-Actor:
+The actor maps six local features through two 64-unit tanh layers to three action logits. Coarsening executes only when all four admissible siblings agree. The critic takes a 14-component descriptor comprising feature means, componentwise feature maxima, global occupancy and normalized time. It has two 64-unit tanh layers and one scalar output. Deployment uses the actor under masked greedy action selection. [Policy and feature code](../learned_amdi/)
 
-```text
-6 -> 64 -> 64 -> 3
-activation: tanh
-```
+| PPO parameter | Value |
+|---|---:|
+| Discount | 1.0 |
+| GAE lambda | 0.95 |
+| PPO clipping parameter | 0.10 |
+| Value coefficient | 0.5 |
+| Entropy coefficient | 0.02 |
+| Learning rate | 5 × 10⁻⁵ |
+| Epochs per update | 4 |
+| Trajectories per update | 16 |
+| Updates | 400 |
+| Maximum gradient norm | 0.5 |
 
-Critic global descriptor: mean of 6 local features, componentwise maximum of 6 local features, global occupancy, and normalized time, giving 14 inputs.
+Training collects complete trajectories, computes generalized advantage estimates within each trajectory, then pools the decisions and normalizes advantages across the rollout batch. Each optimization epoch permutes the pooled steps. The principal reward weights for reference error, occupancy and switching are 1.0, 0.15 and 0.02. The accuracy–occupancy frontier varies the occupancy weight over 0.03, 0.08, 0.15, 0.25, 0.30 and 0.60. The point at 0.15 uses the selected actor.
 
-Critic:
+## Accuracy and controls
 
-```text
-14 -> 64 -> 64 -> 1
-activation: tanh
-```
+Terminal reference discrepancy uses the raw adaptive field and the uniform AMDI field. Terminal occupancy is the final number of active coefficients divided by the full representation size. Reported switching is the arithmetic mean over six adaptive decisions. RMSE and SSIM compare the reconstruction clipped to [0, 1] with the clean image.
 
-## PPO
+The retain-tree control keeps the threshold-initialized tree throughout. The top-*K* and fixed-threshold controls refine after the first propagation and retain thereafter. Their parameters are chosen on validation images 100–103 using noise seed 20000 + image seed. The frontier comparisons use the same four test images and noise realizations for all methods. Transfer uses the parameter values selected at 32 × 32. The prescribed-budget, replay and evolving-structure comparisons are described in the [selector protocol](SELECTOR_STUDY.md).
 
-```text
-gamma                   1.0
-lambda_GAE              0.95
-PPO clip                0.10
-value coefficient       0.5
-entropy coefficient     0.02
-learning rate           5e-5
-epochs/update            4
-trajectories/update     16
-updates                400
-max gradient norm       0.5
-```
+## Independent localization diagnostic
 
-Complete trajectories are collected first. GAE is evaluated per trajectory. Decision steps are pooled, advantages are normalized across the pooled rollout batch, and the pooled steps are randomly permuted in each optimization epoch.
-
-## Reward
-
-```text
-lambda_err   1.0
-lambda_occ   0.15  (selected policy)
-lambda_sw    0.02
-```
-
-The Pareto study changes only `lambda_occ` over:
-
-```text
-0.03, 0.08, 0.15, 0.25, 0.30, 0.60
-```
-
-## Ordering
-
-Every outer iteration follows:
-
-```text
-accepted state
-  -> deterministic diffusion propagation
-  -> feature construction
-  -> adaptive decision
-  -> constrained multiresolution update
-  -> next accepted state
-```
-
-The final adaptive decision is not followed by an extra diffusion step.
-
-## Reported quantities
-
-`E_ref` and `C_rel` are terminal quantities. The switching measure reported in aggregate tables is the arithmetic mean over the six adaptive decisions. Terminal reconstructions are clipped pointwise to `[0,1]` before RMSE and SSIM are evaluated against the clean image.
-
-## Section 5 controls
-
-The retain-tree control keeps the threshold-initialized tree for all six outer iterations. The top-`K` and fixed-threshold controls refine once after the first propagation and retain thereafter. Their parameters are selected on validation images `100--103` with noise seed `20000 + image_seed` and frozen before testing.
-
-The PPO and control frontiers use the same four test images and noise realizations. The `lambda_occ = 0.15` PPO point reuses the selected checkpoint. Transferred top-`K` and threshold parameters are not retuned at `64x64` or `128x128`.
-
-## VAMPyR/MRCPP
-
-The VAMPyR calculation is an order-five projection of the clean analytic target with precision `1e-3` and maximum depth eight. Its effective levels are qualitative localization indicators and are not numerically equated with Haar levels or treated as validation of the learned trajectory.
+The VAMPyR/MRCPP calculation projects the clean analytic target with order five, precision 0.001 and maximum depth eight. Its method-specific effective levels quantify where the independent projection is locally finer. The Haar depth and VAMPyR effective level have distinct numerical definitions. The regional measurements are in `results/validation/vampyr_localization.csv` inside [results.zip](../results.zip).

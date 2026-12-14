@@ -1,25 +1,37 @@
-# Manuscript-to-repository results map
+# Manuscript figures and tables
 
-| Manuscript item | Repository artifact |
-|---|---|
-| deterministic backend regression | `results/validation/deterministic_backend_regression_reference.json`, `results/validation/deterministic_backend_regression_crossplatform.json`, `experiments/01_deterministic_backend_regression.py` |
-| within-backend protocol alignment | `results/validation/protocol_alignment.json`, `results/validation/protocol_alignment_trajectory.csv`, `experiments/02_protocol_alignment_audit.py` |
-| uniform AMDI reference | `results/validation/uniform_reference_check.json`, `experiments/03_uniform_reference_check.py` |
-| original nine-case aggregates | `results/publication_summary_FINAL/publication_key_metrics_FINAL.csv`, `results/publication_summary_FINAL/publication_summary_FINAL.json` |
-| revised Table 1 methods and accepted actions | `results/11_section5_diagnostics/summary.csv`, `results/12_section5_controls/holdout_summary.csv` |
-| decision-by-decision action counts | `results/11_section5_diagnostics/action_energy_by_step.csv` |
-| full action, tree, trajectory, and energy log | `results/11_section5_diagnostics/step_diagnostics.csv`, `results/11_section5_diagnostics/deterministic_candidates.csv` |
-| decision-1-only temporal control | `results/11_section5_diagnostics/terminal_metrics.csv`, `results/11_section5_diagnostics/summary.csv` |
-| validation grids and frozen choices | `results/12_section5_controls/validation_grid.csv`, `results/12_section5_controls/selected_on_validation.json` |
-| paired holdout differences | `results/12_section5_controls/holdout_paired_differences.csv` |
-| common-subset PPO/control frontiers | `results/publication_summary_FINAL/pareto_FINAL.csv`, `results/12_section5_controls/pareto_control_frontiers.csv`, `results/12_section5_controls/pareto_baselines.csv` |
-| transfer degrees of freedom/actions and paired controls | `results/11_section5_diagnostics/summary.csv`, `results/12_section5_controls/transfer_summary.csv`, `results/12_section5_controls/transfer_paired_differences.csv` |
-| reward ablation | `results/validation/reward_ablation_summary.csv`, `results/publication_summary_FINAL/publication_summary_FINAL.json` |
-| three-seed robustness | `results/publication_summary_FINAL/robustness_runs_FINAL.csv`, `results/publication_summary_FINAL/robustness_summary_FINAL.csv` |
-| VAMPyR/MRCPP localization | `results/validation/vampyr_localization.csv`, `results/validation/vampyr_tree_summary.json` |
-| Figure 1: four-region reconstruction/refinement | `IMG/Fig_four_region_reconstruction_and_refinement.pdf`, `make_four_region_figures.py` |
-| Figure 2: action and energy audit | `IMG/Fig_section5_action_energy_audit.pdf`, `make_section5_action_energy_figure.py` |
-| Figure 3: matched frontiers | `IMG/Fig_section5_matched_frontiers.pdf`, `make_section5_matched_frontiers_figure.py` |
-| Figure 4: resolution transfer | `IMG/Fig_resolution_transfer.pdf`, `make_final_metric_figures.py` |
-| Figure 5: robustness/ablation | `IMG/Fig_robustness_ablation.pdf`, `make_final_metric_figures.py` |
-| Figure 6: VAMPyR diagnostic | `IMG/Fig_vampyr_localization.pdf`, `make_final_metric_figures.py` |
+The PDFs used in the manuscript are under `results/manuscript_figures/` in [results.zip](../results.zip). The first table lists the filenames in that directory. To inspect them locally, run `python3 tools/results_archive.py`. To produce the figure set from the recorded data, run `bash run_all.sh figures` from the repository root and open `runs/figures/`.
+
+| Figure | Contents | PDF filename |
+|---|---|---|
+| 1 | Propagation, tree selection and offline training | `selector_workflow.pdf` |
+| 2 | Four-region image and final tree maps | `Fig_four_region_reconstruction_and_refinement.pdf` |
+| 3 | Nine-case trajectory, accepted actions and energy | `Fig_section5_action_energy_audit.pdf` |
+| 4 | Accuracy–occupancy frontiers on four common inputs | `Fig_section5_matched_frontiers.pdf` |
+| 5 | Frozen-policy transfer to finer resolutions | `Fig_resolution_transfer.pdf` |
+| 6 | Training-seed sensitivity and reward ablation | `Fig_robustness_ablation.pdf` |
+| 7 | Regional localization on the four-region target | `Fig_vampyr_localization.pdf` |
+| 8 | Photographic errors at three prescribed growth budgets | `bsds500_128_matched_budgets.pdf` |
+| 9 | Reconstructions and tree depths on the painting crop | `mona_lisa_mona_lisa_allocation.pdf` |
+| 10 | Phantom 8100 after decisions 1, 2 and 6 | `evolving_tree_sequence.pdf` |
+
+Figure 2 uses the saved 32 × 32 clean and observed images, the deterministic and learned reconstructions before display clipping, and the two leaf-depth maps. These arrays were recomputed with the distributed checkpoint, six propagation steps, and noise seed 137. Each of the six displayed grids matches the original run at every cell. The arrays are stored in `results/figure_assets/four_region_fields.npz`.
+
+| Table | Calculation | Inputs or recorded measurements |
+|---|---|---|
+| 1 | Notation for the tree-selection problem | [Numerical protocol](NUMERICAL_PROTOCOL.md) |
+| 2 | Principal training and solver settings | [Publication configuration](../configs/publication.json) |
+| 3 | Nine-case holdout comparison | `results/11_section5_diagnostics/summary.csv`, `results/12_section5_controls/holdout_summary.csv` |
+| 4 | Accepted actions and energies at each decision | `results/11_section5_diagnostics/action_energy_by_step.csv`, `results/11_section5_diagnostics/step_diagnostics.csv` |
+| 5 | Paired differences on the holdouts | `results/12_section5_controls/holdout_paired_differences.csv` |
+| 6 | Absolute active coefficients and refinements by resolution | `results/11_section5_diagnostics/summary.csv`, `results/12_section5_controls/transfer_summary.csv` |
+| 7 | Reward ablation | `results/validation/reward_ablation_summary.csv` |
+| 8 | Native BSDS500 terminal measures, including the noisy input | `results/selector_study/report/terminal_means.csv`, `results/selector_study/bsds500/noisy_input.csv` |
+| 9 | Paired photographic errors under equal tree sizes | `results/selector_study/report/paired_differences.csv`, `results/selector_study/report/budget_audit.csv` |
+| 10 | CPU deployment time and peak RSS | `results/selector_study/timing/timing_summary.csv`, `results/selector_study/timing/timing_runs.csv` |
+
+For the nine-case holdout, Table 5 uses control minus learned. In Table 9 the differences are PPO minus comparator, multiplied by 10,000 for display. The two tables also use different cohorts and uncertainty summaries.
+
+Additional records include the validation grid and frozen choices under `results/12_section5_controls/`, checkpoint-derived means under `results/publication_summary_FINAL/`, deterministic and uniform references under `results/validation/`, and phantom trajectories in `results/selector_study/evolving/reference_evolution.csv`.
+
+The first-decision tree bounds and retrospective timing comparisons in Section 6 use the phantom record in `results/selector_study/evolving/phantom_8107_projection.json` and the photographic measurements in `results/selector_study/bsds500/photo_projection.csv`.
