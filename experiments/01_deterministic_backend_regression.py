@@ -5,6 +5,7 @@ import argparse, json, sys
 from pathlib import Path
 import numpy as np
 ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT))
+from tools.results_archive import experiment_output
 from amdi.energy import EnergyParameters
 from amdi.graph import GraphParameters
 from amdi.haar import adaptive_tree_from_detail_threshold, full_coefficients
@@ -15,7 +16,9 @@ from learned_amdi.io import ensure_dir, write_json
 from learned_amdi.training import build_backend
 
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument('--config',default=str(ROOT/'configs'/'development.json')); args=ap.parse_args()
+    ap=argparse.ArgumentParser(); ap.add_argument('--config',default=str(ROOT/'configs'/'development.json'))
+    ap.add_argument('--outdir', type=Path, default=experiment_output(ROOT, "01_deterministic_backend_regression"))
+    args=ap.parse_args()
     cfg=load_json(args.config); n=int(cfg['data']['train_n']); steps=int(cfg['training']['n_steps']); sigma=float(cfg['data']['noise_sigma'])
     truth=four_region_image(n); noisy=add_gaussian_noise(truth,sigma,seed=17)
     backend=build_backend(noisy,cfg)
@@ -30,6 +33,6 @@ def main():
     keys=set(coeff_a)|set(coeff_b); coeff_err=max([abs(coeff_a.get(k,0)-coeff_b.get(k,0)) for k in keys] or [0.0])
     result={"image_relative_error":float(np.linalg.norm(image_a-image_b)/max(np.linalg.norm(image_a),1e-15)),"tree_identical":bool(tree_a.refined==tree_b.refined),"max_coefficient_abs_error":float(coeff_err),"basis_size_direct":tree_a.basis_size(),"basis_size_wrapper":tree_b.basis_size()}
     result['pass']=bool(result['image_relative_error']<1e-12 and result['tree_identical'] and coeff_err<1e-12)
-    out=ensure_dir(ROOT/'results'/'01_deterministic_backend_regression'); write_json(out/'regression.json',result); print(json.dumps(result,indent=2))
+    out=ensure_dir(args.outdir); write_json(out/'regression.json',result); print(json.dumps(result,indent=2))
     if not result['pass']: raise SystemExit('deterministic AMDI wrapper regression FAILED')
 if __name__=='__main__': main()

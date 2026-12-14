@@ -9,6 +9,7 @@ No policy training or modification of the AMDI numerical core is performed.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from pathlib import Path
 import sys
@@ -21,6 +22,8 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+
+from tools.results_archive import ensure_for_paths, experiment_output
 
 from learned_amdi.backend import REFINE
 from learned_amdi.config import load_json
@@ -123,9 +126,15 @@ def paired_differences(rows):
     return out
 
 
-def plot_frontier(frontier, baseline, out):
-    archived = json.loads((ROOT / "results/publication_summary_FINAL/publication_summary_FINAL.json").read_text())
-    learned = archived["pareto"]
+def plot_frontier(frontier, baseline, out, pareto_source):
+    if pareto_source is None:
+        path = ROOT / "results/publication_summary_FINAL/publication_summary_FINAL.json"
+        ensure_for_paths(ROOT, path)
+        learned = json.loads(path.read_text())["pareto"]
+    else:
+        ensure_for_paths(ROOT, pareto_source)
+        with pareto_source.open(newline="") as handle:
+            learned = [{key: float(value) for key, value in row.items()} for row in csv.DictReader(handle)]
     plt.rcParams.update({
         "font.family": "STIXGeneral",
         "mathtext.fontset": "stix",
@@ -196,9 +205,10 @@ def main():
     ap.add_argument("--config", default=str(ROOT / "configs/publication.json"))
     ap.add_argument("--checkpoint", default=str(ROOT / "checkpoints/selected/best_policy.pt"))
     ap.add_argument("--device", default="cpu", choices=("cpu", "mps", "cuda"))
-    ap.add_argument("--outdir", default="results/12_section5_controls")
+    ap.add_argument("--outdir", default=experiment_output(ROOT, "12_section5_controls"))
     ap.add_argument("--skip-frontier", action="store_true", help="omit full grid evaluation on the four-image Pareto subset")
     ap.add_argument("--include-transfer", action="store_true", help="run frozen controls on the 32/64/128 transfer set")
+    ap.add_argument("--pareto-reference", type=Path, help="Learned Pareto curve from the same training ensemble.")
     args = ap.parse_args()
     cfg = load_json(args.config)
     device = torch.device(args.device)
@@ -268,7 +278,7 @@ def main():
         ], actor, scales, device)
         base = summarize(base_runs)
         write_csv(out / "pareto_baselines.csv", base)
-        plot_frontier(frontier, base, out)
+        plot_frontier(frontier, base, out, args.pareto_reference)
 
     if args.include_transfer:
         transfer_cases = [prepare_case(s, cfg) for s in publication_cases(cfg, "transfer")]

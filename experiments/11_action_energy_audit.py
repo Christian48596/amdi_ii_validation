@@ -7,6 +7,7 @@ It does not retrain a policy or change the AMDI implementation.
 from __future__ import annotations
 
 import argparse
+import csv
 import json
 from pathlib import Path
 import sys
@@ -17,13 +18,22 @@ import torch
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
+from tools.results_archive import ensure_for_paths, experiment_output
+
 from learned_amdi.config import load_json
 from section5_helpers import average, prepare_case, publication_cases, run_case, selected_policy, write_csv
 
 
-def compare_archive(summary: list[dict]) -> list[str]:
-    archived = json.loads((ROOT / "results/publication_summary_FINAL/publication_summary_FINAL.json").read_text())
-    expected = {row["method"]: row for row in archived["holdout"]}
+def compare_holdout(summary: list[dict], source: Path | None) -> list[str]:
+    if source is None:
+        path = ROOT / "results/publication_summary_FINAL/publication_summary_FINAL.json"
+        ensure_for_paths(ROOT, path)
+        rows = json.loads(path.read_text())["holdout"]
+    else:
+        ensure_for_paths(ROOT, source)
+        with source.open(newline="") as handle:
+            rows = list(csv.DictReader(handle))
+    expected = {row["method"]: row for row in rows}
     errors = []
     for method in ("AMDI", "Learned AMDI"):
         found = next(row for row in summary if row["method"] == method)
@@ -35,10 +45,10 @@ def compare_archive(summary: list[dict]) -> list[str]:
             ("SSIM", "SSIM_mean"),
             ("switching_mean", "switching_mean"),
         ):
-            if not np.isclose(found[current_name], original[original_name], atol=2e-5, rtol=1e-5):
+            if not np.isclose(found[current_name], float(original[original_name]), atol=2e-5, rtol=1e-5):
                 errors.append(
                     f"{method} {current_name}: new={found[current_name]:.8g}, "
-                    f"archived={original[original_name]:.8g}"
+                    f"reference={float(original[original_name]):.8g}"
                 )
     return errors
 
@@ -48,9 +58,10 @@ def main() -> None:
     parser.add_argument("--config", default=str(ROOT / "configs/publication.json"))
     parser.add_argument("--checkpoint", default=str(ROOT / "checkpoints/selected/best_policy.pt"))
     parser.add_argument("--device", default="cpu", choices=("cpu", "mps", "cuda"))
-    parser.add_argument("--outdir", default="results/11_section5_diagnostics")
+    parser.add_argument("--outdir", default=experiment_output(ROOT, "11_section5_diagnostics"))
     parser.add_argument("--include-transfer", action="store_true", help="also evaluate 32/64/128 transfer cases")
     parser.add_argument("--max-cases", type=int, default=None, help="smoke check only; final run must use all nine cases")
+    parser.add_argument("--holdout-reference", type=Path, help="Holdout means from a separate evaluation of the same checkpoint.")
     args = parser.parse_args()
 
     cfg = load_json(args.config)
@@ -123,9 +134,9 @@ def main() -> None:
 
     archive_errors = []
     if args.max_cases is None:
-        archive_errors = compare_archive([row for row in summary if row["dataset"] == "holdout"])
+        archive_errors = compare_holdout([row for row in summary if row["dataset"] == "holdout"], args.holdout_reference)
     status = {
-        "archived_table_1_check": (
+        ("holdout_reference_check" if args.holdout_reference else "archived_table_1_check"): (
             "SKIPPED" if args.max_cases is not None else
             ("PASS" if not archive_errors else "FAIL")
         ),
@@ -135,7 +146,7 @@ def main() -> None:
     print(f"Wrote {out}")
     print(json.dumps(status, indent=2))
     if archive_errors:
-        raise SystemExit("New evaluation differs from the archived Table 1; inspect status.json")
+        raise SystemExit("New evaluation differs from its holdout reference; inspect status.json")
 
 
 if __name__ == "__main__":

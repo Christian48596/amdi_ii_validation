@@ -5,15 +5,19 @@ import argparse,copy,json,sys
 from pathlib import Path
 import numpy as np,torch
 ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT))
+from tools.results_archive import experiment_output
 from learned_amdi.config import load_json,save_json
 from learned_amdi.evaluation import evaluate_case
 from learned_amdi.io import ensure_dir,write_csv
 from learned_amdi.training import train
 
 def main():
- ap=argparse.ArgumentParser(); ap.add_argument('--config',default=str(ROOT/'configs'/'publication.json')); ap.add_argument('--weights',default='0.03,0.08,0.15,0.25,0.30,0.60'); ap.add_argument('--train-missing',action='store_true'); ap.add_argument('--device',default='cpu'); a=ap.parse_args(); base=load_json(a.config); device=torch.device(a.device); out=ensure_dir(ROOT/'results'/'06_accuracy_occupancy_pareto'); rows=[]
+ ap=argparse.ArgumentParser(); ap.add_argument('--config',default=str(ROOT/'configs'/'publication.json')); ap.add_argument('--weights',default='0.03,0.08,0.15,0.25,0.30,0.60'); ap.add_argument('--train-missing',action='store_true'); ap.add_argument('--device',default='cpu')
+ ap.add_argument('--outdir', type=Path, default=experiment_output(ROOT, "06_accuracy_occupancy_pareto"))
+ ap.add_argument('--checkpoint-dir', type=Path, default=ROOT / 'checkpoints')
+ a=ap.parse_args(); base=load_json(a.config); device=torch.device(a.device); out=ensure_dir(a.outdir); rows=[]
  for w in [float(x) for x in a.weights.split(',')]:
-  tag=f'occ_{w:.4g}'.replace('.','p'); ck=ROOT/'checkpoints'/'pareto'/tag/'best_policy.pt'; cfg=copy.deepcopy(base); cfg['reward']['lambda_occ']=w
+  tag=f'occ_{w:.4g}'.replace('.','p'); ck=a.checkpoint_dir/'pareto'/tag/'best_policy.pt'; cfg=copy.deepcopy(base); cfg['reward']['lambda_occ']=w
   if not ck.exists():
    if not a.train_missing: continue
    train(cfg,ck.parent,device)

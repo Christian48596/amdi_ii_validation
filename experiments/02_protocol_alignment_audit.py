@@ -4,6 +4,7 @@ from __future__ import annotations
 import argparse, json, sys
 from pathlib import Path
 ROOT=Path(__file__).resolve().parents[1]; sys.path.insert(0,str(ROOT))
+from tools.results_archive import experiment_output
 from amdi.synthetic import add_gaussian_noise, four_region_image
 from learned_amdi.config import load_json
 from learned_amdi.features import normalized_error
@@ -12,7 +13,9 @@ from learned_amdi.runner import run_deterministic_trajectory
 from learned_amdi.training import build_backend, make_reference
 
 def main():
-    ap=argparse.ArgumentParser(); ap.add_argument('--config',default=str(ROOT/'configs'/'development.json')); args=ap.parse_args()
+    ap=argparse.ArgumentParser(); ap.add_argument('--config',default=str(ROOT/'configs'/'development.json'))
+    ap.add_argument('--outdir', type=Path, default=experiment_output(ROOT, "02_protocol_alignment_audit"))
+    args=ap.parse_args()
     cfg=load_json(args.config); n=int(cfg['data']['train_n']); steps=int(cfg['training']['n_steps']); sigma=float(cfg['data']['noise_sigma'])
     truth=four_region_image(n); noisy=add_gaussian_noise(truth,sigma,seed=23)
     b0=build_backend(noisy,cfg); ref=make_reference(noisy,b0,steps)
@@ -35,7 +38,7 @@ def main():
         "pass":pass_alignment,
         "interpretation":"The modular deterministic control reproduces the deterministic AMDI propagate-then-adapt pathway exactly." if pass_alignment else "Protocol alignment failed: do not run publication training.",
     }
-    out=ensure_dir(ROOT/'results'/'02_protocol_alignment_audit'); write_csv(out/'trajectory.csv',rows); write_json(out/'summary.json',summary); print(json.dumps(summary,indent=2))
+    out=ensure_dir(args.outdir); write_csv(out/'trajectory.csv',rows); write_json(out/'summary.json',summary); print(json.dumps(summary,indent=2))
     if not pass_alignment:
         raise SystemExit(2)
 if __name__=='__main__': main()

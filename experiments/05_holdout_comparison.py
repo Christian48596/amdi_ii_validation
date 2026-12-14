@@ -11,6 +11,7 @@ import torch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
+from tools.results_archive import experiment_output
 
 from learned_amdi.evaluation import evaluate_case, load_policy
 from learned_amdi.io import ensure_dir, write_csv, write_json
@@ -24,6 +25,7 @@ def main():
     )
     ap.add_argument("--device", default="cpu")
     ap.add_argument("--max-cases", type=int, default=None)
+    ap.add_argument('--outdir', type=Path, default=experiment_output(ROOT, "05_holdout_comparison"))
     args = ap.parse_args()
 
     device = torch.device(args.device)
@@ -58,7 +60,7 @@ def main():
         device=device,
     )
 
-    out = ensure_dir(ROOT / "results" / "05_holdout_comparison")
+    out = ensure_dir(args.outdir)
     write_csv(out / "holdout_runs.csv", rows)
 
     summary = []
