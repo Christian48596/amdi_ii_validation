@@ -1,0 +1,30 @@
+{
+  "credit": "Leonardo da Vinci, Mona Lisa. Photographic reproduction by C2RMF, Public Domain Mark 1.0.",
+  "crop_recipe": "Square crop of original C2RMF reproduction, resized to 128x128 using Pillow LANCZOS.",
+  "grayscale": "Pillow convert('L'), ITU-R 601-2 luma; uint8 intensity divided by 255 at evaluation.",
+  "images": [
+    {
+      "crop_sha256": "717559b85dedb080ea3000ca7e956ed42a31e875eeb0e4bc9fb807a74fce30b5",
+      "crop_xyxy": [
+        1350,
+        1500,
+        6550,
+        6700
+      ],
+      "original_wh": [
+        7854,
+        11498
+      ],
+      "source_name": "Mona_Lisa_C2RMF.jpg",
+      "source_sha1": "9dd1ef62e956756ac03c33b373d9d839c4894a3d",
+      "source_sha256": "bf556b61296ccd8a5ae733f34f33ec819f3ea05c7c82f3c1215693834d65f418"
+    }
+  ],
+  "jpeg_version": "6.2",
+  "pillow_version": "12.3.0",
+  "protocol": "amdi-real-images-v1",
+  "source_file_url": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF.jpg",
+  "source_sha256": "bf556b61296ccd8a5ae733f34f33ec819f3ea05c7c82f3c1215693834d65f418",
+  "source_url": "https://commons.wikimedia.org/wiki/File:Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF.jpg",
+  "suite": "mona_lisa"
+}
