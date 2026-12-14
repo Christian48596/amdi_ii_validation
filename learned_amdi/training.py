@@ -7,9 +7,7 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from amdi.energy import EnergyParameters
-from amdi.graph import GraphParameters
-from .backend import HaarAMDIBackend
+from .backend import HaarAMDIBackend, build_backend
 from .config import FeatureScales, NetworkConfig, PPOConfig, RewardConfig
 from .datasets import noisy_case
 from .features import estimate_scales, raw_feature_rows
@@ -21,29 +19,6 @@ from .runner import collect_trajectory
 
 def seed_everything(seed: int) -> None:
     random.seed(seed); np.random.seed(seed); torch.manual_seed(seed)
-
-
-def build_backend(noisy: np.ndarray, cfg: dict) -> HaarAMDIBackend:
-    return HaarAMDIBackend(
-        noisy,
-        initial_threshold=float(cfg["amdi"]["initial_threshold"]),
-        min_level=int(cfg["amdi"]["min_level"]),
-        eparams=EnergyParameters(
-            alpha=float(cfg["amdi"]["alpha"]),
-            beta=float(cfg["amdi"]["beta"]),
-            tau=float(cfg["amdi"]["tau"]),
-            smooth_l1=False,
-        ),
-        gparams=GraphParameters(
-            sigma_c=float(cfg["amdi"]["sigma_c"]),
-            state_dependent=True,
-            refinement_decay=float(cfg["amdi"]["refinement_decay"]),
-        ),
-        h=float(cfg["amdi"]["h"]),
-        zeta=float(cfg["amdi"]["zeta"]),
-        refine_fraction=float(cfg["amdi"]["refine_fraction"]),
-        coarsen_fraction=float(cfg["amdi"]["coarsen_fraction"]),
-    )
 
 
 def make_reference(noisy: np.ndarray, backend: HaarAMDIBackend, n_steps: int):

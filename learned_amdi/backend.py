@@ -412,3 +412,26 @@ class HaarAMDIBackend:
             self.gparams,
         )
         return float(value)
+
+
+def build_backend(noisy: np.ndarray, cfg: dict) -> HaarAMDIBackend:
+    return HaarAMDIBackend(
+        noisy,
+        initial_threshold=float(cfg["amdi"]["initial_threshold"]),
+        min_level=int(cfg["amdi"]["min_level"]),
+        eparams=EnergyParameters(
+            alpha=float(cfg["amdi"]["alpha"]),
+            beta=float(cfg["amdi"]["beta"]),
+            tau=float(cfg["amdi"]["tau"]),
+            smooth_l1=False,
+        ),
+        gparams=GraphParameters(
+            sigma_c=float(cfg["amdi"]["sigma_c"]),
+            state_dependent=True,
+            refinement_decay=float(cfg["amdi"]["refinement_decay"]),
+        ),
+        h=float(cfg["amdi"]["h"]),
+        zeta=float(cfg["amdi"]["zeta"]),
+        refine_fraction=float(cfg["amdi"]["refine_fraction"]),
+        coarsen_fraction=float(cfg["amdi"]["coarsen_fraction"]),
+    )
