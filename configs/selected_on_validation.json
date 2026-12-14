@@ -1,0 +1,71 @@
+{
+  "validation_image_seeds": [
+    100,
+    101,
+    102,
+    103
+  ],
+  "validation_noise_seed_rule": "20000 + image_seed",
+  "target_learned_validation_C_rel": 0.19873046875,
+  "topk_best_validation_return": {
+    "control": "Top-K observed detail",
+    "mode": "topk",
+    "parameter": 32,
+    "reference_error": 0.1322309914510457,
+    "C_rel": 0.2236328125,
+    "RMSE": 0.051491349768841496,
+    "SSIM": 0.8209899699357126,
+    "switching_mean": 0.015625,
+    "return": -1.0659434053349959,
+    "active_dofs": 229.0,
+    "total_executed_refine": 32.0,
+    "total_executed_coarsen_groups": 0.0,
+    "n_cases": 4
+  },
+  "topk_matched_validation_occupancy": {
+    "control": "Top-K observed detail",
+    "mode": "topk",
+    "parameter": 20,
+    "reference_error": 0.14053437444643832,
+    "C_rel": 0.1884765625,
+    "RMSE": 0.05101956897899894,
+    "SSIM": 0.826802189527186,
+    "switching_mean": 0.009765625,
+    "return": -1.0697035069636072,
+    "active_dofs": 193.0,
+    "total_executed_refine": 20.0,
+    "total_executed_coarsen_groups": 0.0,
+    "n_cases": 4
+  },
+  "threshold_best_validation_return": {
+    "control": "Observed-detail threshold",
+    "mode": "threshold",
+    "parameter": 0.006875338911534438,
+    "reference_error": 0.13669135084190037,
+    "C_rel": 0.203125,
+    "RMSE": 0.050820444120650586,
+    "SSIM": 0.8249759832186394,
+    "switching_mean": 0.01220703125,
+    "return": -1.0664883757512684,
+    "active_dofs": 208.0,
+    "total_executed_refine": 25.0,
+    "total_executed_coarsen_groups": 0.0,
+    "n_cases": 4
+  },
+  "threshold_matched_validation_occupancy": {
+    "control": "Observed-detail threshold",
+    "mode": "threshold",
+    "parameter": 0.006875338911534438,
+    "reference_error": 0.13669135084190037,
+    "C_rel": 0.203125,
+    "RMSE": 0.050820444120650586,
+    "SSIM": 0.8249759832186394,
+    "switching_mean": 0.01220703125,
+    "return": -1.0664883757512684,
+    "active_dofs": 208.0,
+    "total_executed_refine": 25.0,
+    "total_executed_coarsen_groups": 0.0,
+    "n_cases": 4
+  },
+  "note": "All four parameter choices were frozen before the holdout and Pareto evaluations."
+}
