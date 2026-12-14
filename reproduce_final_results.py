@@ -22,6 +22,7 @@ import torch
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
+from tools.results_archive import ensure_results
 from learned_amdi.config import load_json
 from learned_amdi.evaluation import evaluate_case
 from learned_amdi.io import ensure_dir, write_csv, write_json
@@ -73,6 +74,7 @@ def main():
     ap.add_argument("--device", default="cpu", help="cpu, mps, or cuda")
     ap.add_argument("--outdir", default="reproduced_results")
     args = ap.parse_args()
+    ensure_results(ROOT)
     device = torch.device(args.device)
     out = ensure_dir(ROOT / args.outdir)
 

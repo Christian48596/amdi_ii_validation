@@ -1,149 +1,82 @@
 # Learned Adaptive Multiresolution Diffusion Imaging
 
-Reproducibility repository for the manuscript **“Learned Adaptive Multiresolution Diffusion Imaging.”**
+This repository reproduces the experiments in *Learned Adaptive Multiresolution Diffusion Imaging*. A deterministic diffusion solver advances the image on an adaptive Haar tree. After each propagation step, a learned policy or a classical indicator chooses where to refine, retain or coarsen the tree. The experiments compare reconstruction error, denoising quality and computational cost on synthetic images, BSDS500 photographs and a crop of the *Mona Lisa*.
 
-Release `v1.1.0` contains the deterministic AMDI numerical core, the Learned AMDI implementation, the frozen publication configuration, every checkpoint used in the manuscript, case-level numerical results, validation-tuned controls, and scripts for the six publication figures.
+## Check the published results
 
-## Scientific scope
+The measurements used in the manuscript are in [results.zip](results.zip). It contains the case-by-case numerical outputs, derived tables, training histories, timing records, and the ten manuscript figures. The solver, scripts, configurations, trained policy weights and image-source manifests are ordinary files in this repository.
 
-Both methods use the same **propagate → adapt** ordering and the same fixed-tree AMDI coefficient update. Learning changes only the post-propagation selection of the admissible multiresolution tree.
-
-The revised experiments establish the following.
-
-- The deterministic wrapper reproduces the retained AMDI implementation to machine precision with identical trees.
-- On the nine holdout cases, deterministic AMDI accepts no refinements in 54 decisions and behaves as a nearly static initial-tree method.
-- Learned AMDI executes 383 refinements at decision 1 and 10 at decision 2, for 393 accepted refinements in total.
-- Learned AMDI lowers mean terminal reference discrepancy from `0.17496` to `0.13657`, while terminal occupancy increases from `0.13737` to `0.26660`.
-- The validation-tuned observed-detail threshold reaches `E_ref = 0.13792` at occupancy `0.26042` and gives slightly better RMSE and SSIM. The evidence therefore supports PPO as a learned allocation mechanism, not as a universally superior spatial selector.
-- The decision-1-only control reaches `E_ref = 0.13742`; later policy decisions contribute little on this static benchmark.
-- Learned tree changes can increase the AMDI energy. The fixed-tree safeguard does not imply monotone decay of the complete learned outer iteration.
-
-Occupancy counts active degrees of freedom. It is not interpreted as wall-clock time or memory consumption.
-
-## Referee quick start
+Download the repository or clone it, open its top-level directory, and run the following with Python 3.10 or later:
 
 ```bash
-conda env create -f environment-core.yml
-conda activate learned-amdi-core
-python -m pip install -e .
-pytest -q
-python verify_release.py
+python3 verify_release.py
 ```
 
-Expected status:
+This check uses only the Python standard library. It expands the archived records into a local `results/` directory, checks file integrity, and compares selected manuscript values with the saved measurements. A successful check prints **Learned AMDI release verification: PASS**. It takes no new simulations, policy training or image downloads. To open the files by hand, expand `results.zip` in the repository root. The [figure and table index](docs/RESULTS_MAP.md) gives their paths.
 
-```text
-22 passed
-Learned AMDI release verification: PASS
-```
+## Reproduce the study
 
-`environment.yml` additionally requests VAMPyR/MRCPP. The core calculations, checkpoint tests, archived VAMPyR results, and all manuscript figures remain available without installing VAMPyR.
-
-## Frozen publication configuration
-
-The definitive configuration is [`configs/publication.json`](configs/publication.json). The selected policy is [`checkpoints/selected/best_policy.pt`](checkpoints/selected/best_policy.pt).
-
-Principal settings are:
-
-| Quantity | Value |
-|---|---:|
-| training resolution | `32×32` |
-| AMDI outer iterations | `6` |
-| selected training seed | `20260811` |
-| actor/critic hidden layers | `[64, 64]` |
-| PPO updates | `400` |
-| trajectories per update | `16` |
-| learning rate | `5e-5` |
-| selected `lambda_occ` | `0.15` |
-| `lambda_sw` | `0.02` |
-
-## Archived numerical results
-
-| Method | `E_ref` | `C_rel` | RMSE | SSIM |
-|---|---:|---:|---:|---:|
-| Deterministic AMDI | 0.17496 | 0.13737 | 0.05391 | 0.80851 |
-| Learned AMDI | 0.13657 | 0.26660 | 0.05306 | 0.79899 |
-| Retain initial tree | 0.17494 | 0.13867 | 0.05392 | 0.80813 |
-| Top-`K`, validation-occupancy matched | 0.14175 | 0.24414 | 0.05290 | 0.80628 |
-| Threshold, validation-occupancy matched | 0.13792 | 0.26042 | 0.05266 | 0.80195 |
-
-The complete records are stored in:
-
-```text
-results/publication_summary_FINAL/
-results/11_section5_diagnostics/
-results/12_section5_controls/
-results/validation/
-```
-
-The control parameters were selected on validation images `100–103` and frozen before holdout testing. Case-level paired differences are retained rather than only aggregate means.
-
-## Re-run the Section 5 audit and controls
-
-These commands perform evaluation only and use the selected checkpoint:
+From the same directory, run
 
 ```bash
-python experiments/11_action_energy_audit.py --device cpu --include-transfer
-python experiments/12_selector_controls.py --device cpu --include-transfer
+bash run_all.sh all
 ```
 
-The first command records proposed and executed actions separately, active degrees of freedom before and after adaptation, all deterministic candidate scores, trajectory errors, occupancy, switching, and energies. The second performs validation-only control selection and evaluates retain-tree, top-`K`, and fixed-threshold controls on the frozen holdout, Pareto, and transfer cases.
+This command prepares the image inputs, runs the solver checks, trains all ten distinct policies, evaluates the selectors, measures CPU time and peak memory, and produces the tables and figures in `runs/full/`. The first run requires internet access for dependencies and the external images. By default it computes a fresh VAMPyR/MRCPP localization reference. The full calculation can run with the supplied code and inputs even if the published results archive has been set aside.
 
-## Regenerate the six manuscript figures
+To repeat the evaluation with the exact policy weights used in the manuscript, run
 
 ```bash
-python make_all_manuscript_figures.py --device cpu --outdir IMG_TEST
+bash run_all.sh all --use-published-checkpoints --output runs/manuscript-replay
 ```
 
-The command writes the six checked manuscript figures as vector PDF and
-600-dpi PNG pairs.  By default, the four-region layout uses the archived
-selected-checkpoint panels under `figure_assets/`.  To recompute those panels
-from the selected checkpoint before plotting, add
-`--recompute-four-region`.  The checked outputs are under [`IMG/`](IMG/).
+For example, compare the photographic budget results in `results/selector_study/report/paired_differences.csv` with `runs/manuscript-replay/selector_study/report/paired_differences.csv`. For a newly trained run, the corresponding path starts with `runs/full/`. Training outcomes can vary with the numerical environment, and deployment times and memory depend on the hardware.
 
-## Other reproducibility levels
-
-Deterministic regression:
+To rebuild the report or the figures directly from the published measurements, run
 
 ```bash
-python experiments/01_deterministic_backend_regression.py --config configs/publication.json
-python experiments/02_protocol_alignment_audit.py --config configs/publication.json
-python experiments/03_uniform_reference_check.py --config configs/publication.json
+bash run_all.sh report
+bash run_all.sh figures
 ```
 
-Checkpoint-only reevaluation of the original holdout, PPO Pareto family, transfer, reward ablation, and policy-seed robustness:
+The commands read the archived data and write to `runs/report/` and `runs/figures/`, respectively. The release records the policies trained on an Apple M3 Max on 11–12 December 2026.
 
-```bash
-python reproduce_final_results.py --device cpu --outdir reproduced_results
-```
+## Run individual calculations
 
-See [`REPRODUCIBILITY.md`](REPRODUCIBILITY.md) and [`docs/RESULTS_MAP.md`](docs/RESULTS_MAP.md) for the exact data and manuscript mapping.
+| Command | Calculation |
+|---|---|
+| `bash run_all.sh --help` | List commands and individual calculations |
+| `bash run_all.sh all --plan` | Print the stages and output paths without starting a calculation |
+| `bash run_all.sh smoke` | Exercise the solver, checkpoint, selector and report on one synthetic case |
+| `bash run_all.sh train` | Train the selected policy and the policy families for occupancy, ablation and training-seed comparisons |
+| `bash run_all.sh validate --use-published-checkpoints` | Run the deterministic checks and checkpoint-based validation experiments |
+| `bash run_all.sh prepare` | Obtain both external image sources, verify them and prepare the luminance crops |
+| `bash run_all.sh evaluate --suites holdout evolving` | Compare selectors on the nine holdouts and twelve edge–texture phantoms |
+| `bash run_all.sh evaluate --suites bsds500 mona_lisa` | Compare selectors on all photographs and the painting crop after preparation |
+| `bash run_all.sh phantom-projection` | Compare phantom 8107's terminal error with the best possible fit on the actor's first tree |
+| `bash run_all.sh photo-projection` | Test first-tree bounds and the timing of later refinements on photographs using the prepared BSDS500 crops |
+| `bash run_all.sh benchmark` | Measure deployment time and process memory at three resolutions |
+| `bash run_all.sh report` | Rebuild the selector tables and plots from the recorded case measurements |
+| `bash run_all.sh figures` | Regenerate all ten manuscript figures from the archived data |
 
-## Interpretation limits
+Each numerical experiment also has a direct command. For example, `bash run_all.sh transfer` evaluates the frozen selector across resolutions, and `bash run_all.sh noisy-input` scores the prepared BSDS500 observations before denoising. Append `--help` to any command for its options. The [reproducibility guide](REPRODUCIBILITY.md) lists the individual experiments and explains offline image preparation and run outputs.
 
-This archive does not establish a runtime or memory speedup from occupancy, superior spatial selection relative to the tuned threshold rule, or a substantive sequential advantage on the static benchmark. Transfer controls are not occupancy matched at the two finer resolutions. VAMPyR/MRCPP is an order-five projection of the clean analytic target at precision `10^-3` and maximum depth eight; it is a qualitative localization diagnostic, not validation of the learned trajectory.
+## Find the data
 
-## Repository structure
+| Location | Contents |
+|---|---|
+| [configs](configs/) and [checkpoints](checkpoints/) | Solver and training settings, the selected actor, and the occupancy, reward-ablation and seed families |
+| [amdi](amdi/) and [learned_amdi](learned_amdi/) | Haar diffusion, tree updates, PPO training, selector comparisons and timing |
+| [experiments](experiments/) | Environment, backend, training, holdout, transfer, robustness, action, control and noisy-input experiments |
+| [results.zip](results.zip) | Published records, including numerical comparisons, training histories and manuscript figures |
+| `results/selector_study/report/` inside the archive | Numerical tables and plots for 222 observations across four cohorts |
+| [Image manifests](data/manifests/) | Source identifiers, crop coordinates and hashes for the photographs and painting |
+| [Figure and table index](docs/RESULTS_MAP.md) | Exact data and figure files for each numbered manuscript item |
 
-```text
-.
-├── amdi/                          deterministic AMDI core
-├── learned_amdi/                  learned selector and PPO implementation
-├── checkpoints/                   selected, Pareto, robustness, and ablation policies
-├── configs/publication.json       frozen publication configuration
-├── experiments/                   executable validation and evaluation studies
-├── results/
-│   ├── publication_summary_FINAL/ original publication aggregates
-│   ├── 11_section5_diagnostics/   action, tree, trajectory, and energy audit
-│   ├── 12_section5_controls/      tuned controls, paired tests, and frontiers
-│   └── validation/                deterministic and VAMPyR records
-├── IMG/                            six final figure pairs
-├── tests/                          unit and regression tests
-├── docs/                           protocol, provenance, and results map
-├── verify_release.py               fast numerical and file-integrity check
-└── tools/generate_manifest.py      cross-platform SHA-256 manifest generator
-```
+On 200 photographs, the learned policy made 854 of its 865 refinements at the first decision. On the 198 photographs eligible for replay at identical tree sizes, the mean reference error was 0.207915 for observed Haar detail, 0.208016 for PPO and 0.209703 for residual ranking. The report also gives clean-image RMSE and SSIM. The CPU benchmark measures time and peak memory directly. [Selector protocol](docs/SELECTOR_STUDY.md) · [Validation records](VALIDATION_STATUS.md)
 
-## License and citation
+## Maintain the repository
 
-The software is released under the MIT License; see [`LICENSE`](LICENSE). Citation metadata are provided in [`CITATION.cff`](CITATION.cff).
+Fresh calculations go under `runs/`. To publish an updated set of measurements, first expand the current archive with `python3 tools/results_archive.py`. Copy the selected new outputs to their corresponding paths under `results/`, update the figure and table index, and run `python3 tools/generate_manifest.py --pack-results` followed by `python3 verify_release.py`. Commit the resulting `results.zip` and `MANIFEST.sha256` alongside any changed scripts or documentation. The expanded `results/` directory is ignored by Git.
+
+The code is distributed under the [MIT License](LICENSE). The [citation metadata](CITATION.cff) identify the authors.

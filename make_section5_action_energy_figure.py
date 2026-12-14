@@ -6,6 +6,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
+from tools.results_archive import ensure_for_paths
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -39,6 +41,7 @@ def main() -> None:
     )
     parser.add_argument("--outdir", type=Path, default=Path("IMG"))
     args = parser.parse_args()
+    ensure_for_paths(Path(__file__).resolve().parent, args.diagnostics_dir)
 
     step_file = args.diagnostics_dir / "step_diagnostics.csv"
     rows = pd.read_csv(step_file)

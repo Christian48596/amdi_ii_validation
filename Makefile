@@ -1,31 +1,41 @@
-.PHONY: test verify validation section5 figures figures-four-region reproduce manifest
+.PHONY: all train smoke test verify validation section5 figures figures-four-region reproduce manifest
 
+PYTHON ?= python
 DEVICE ?= cpu
-OUTDIR ?= IMG_TEST
+OUTDIR ?= runs/figures
+
+all:
+	$(PYTHON) run_study.py all --device $(DEVICE)
+
+train:
+	$(PYTHON) run_study.py train --device $(DEVICE)
+
+smoke:
+	$(PYTHON) run_study.py smoke
 
 test:
-	pytest -q
+	$(PYTHON) -m pytest -q
 
 verify:
-	python verify_release.py
+	$(PYTHON) verify_release.py
 
 validation:
-	python experiments/01_deterministic_backend_regression.py --config configs/publication.json
-	python experiments/02_protocol_alignment_audit.py --config configs/publication.json
-	python experiments/03_uniform_reference_check.py --config configs/publication.json
+	$(PYTHON) run_study.py experiment 01 --config configs/publication.json
+	$(PYTHON) run_study.py experiment 02 --config configs/publication.json
+	$(PYTHON) run_study.py experiment 03 --config configs/publication.json
 
 section5:
-	python experiments/11_action_energy_audit.py --device $(DEVICE) --include-transfer
-	python experiments/12_selector_controls.py --device $(DEVICE) --include-transfer
+	$(PYTHON) run_study.py experiment 11 --device $(DEVICE) --include-transfer
+	$(PYTHON) run_study.py experiment 12 --device $(DEVICE) --include-transfer
 
 figures:
-	python make_all_manuscript_figures.py --device $(DEVICE) --outdir $(OUTDIR)
+	$(PYTHON) run_study.py figures --device $(DEVICE) --output $(OUTDIR)
 
 figures-four-region:
-	python make_four_region_figures.py --checkpoint checkpoints/selected/best_policy.pt --device $(DEVICE) --outdir $(OUTDIR)
+	$(PYTHON) make_four_region_figures.py --checkpoint checkpoints/selected/best_policy.pt --device $(DEVICE) --outdir $(OUTDIR)
 
 reproduce:
-	python reproduce_final_results.py --device $(DEVICE) --outdir reproduced_results
+	$(PYTHON) reproduce_final_results.py --device $(DEVICE) --outdir runs/reproduced_results
 
 manifest:
-	python tools/generate_manifest.py
+	$(PYTHON) tools/generate_manifest.py

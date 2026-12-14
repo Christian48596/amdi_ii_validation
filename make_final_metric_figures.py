@@ -20,6 +20,8 @@ import csv
 import json
 from pathlib import Path
 
+from tools.results_archive import ensure_for_paths
+
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -60,6 +62,7 @@ def main():
     )
     parser.add_argument("--outdir", default="IMG")
     args = parser.parse_args()
+    ensure_for_paths(Path(__file__).resolve().parent, args.summary, args.transfer_summary)
 
     summary = json.loads(Path(args.summary).read_text(encoding="utf-8"))
     outdir = Path(args.outdir)

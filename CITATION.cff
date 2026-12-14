@@ -1,8 +1,8 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite the associated manuscript."
 title: "Learned Adaptive Multiresolution Diffusion Imaging: reproducibility code and data"
-version: 1.1.0
-date-released: 2026-09-30
+version: 1.2.0
+repository-code: "https://github.com/Christian48596/amdi_ii_validation"
 license: MIT
 authors:
   - family-names: Tantardini

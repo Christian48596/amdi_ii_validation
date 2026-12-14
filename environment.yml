@@ -6,8 +6,9 @@ dependencies:
   - numpy
   - scipy
   - matplotlib
+  - pillow
   - scikit-image
-  - pandas
+  - "pandas>=2.0,<3"
   - pytest
   - vampyr
   - pytorch

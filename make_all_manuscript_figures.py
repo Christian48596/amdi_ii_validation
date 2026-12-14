@@ -3,10 +3,9 @@
 
 The script is evaluation/plotting only: it performs no training and no new
 parameter selection.  Five figures are reconstructed from archived result
-files.  By default, the four-region figure is assembled from six archived
-panels produced by the selected checkpoint; ``--recompute-four-region``
-instead reproduces those panels from the checkpoint and publication
-configuration using deterministic actions.
+files. By default the four-region figure reads the numerical fields and leaf
+depths saved for the selected policy. Use ``--recompute-four-region`` to
+recalculate the arrays from that checkpoint with deterministic actions.
 
 Run from the repository root, for example:
 
@@ -20,6 +19,7 @@ from __future__ import annotations
 
 import argparse
 import gc
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -41,6 +41,8 @@ ROOT = Path(__file__).resolve().parent
 if not (ROOT / "learned_amdi").exists():
     ROOT = Path.cwd()
 sys.path.insert(0, str(ROOT))
+
+from tools.results_archive import ensure_for_paths
 
 
 # Okabe--Ito-inspired, colorblind-safe palette.  Line style and marker shape
@@ -198,24 +200,27 @@ def style_image_axis(ax, label: str, show_y_labels: bool) -> None:
 
 
 def make_four_region_figure(args, outdir: Path) -> tuple[Path, Path]:
-    asset_names = (
-        "four_region_clean.png",
-        "four_region_noisy.png",
-        "four_region_amdi.png",
-        "four_region_learned.png",
-        "four_region_amdi_levels.png",
-        "four_region_learned_levels.png",
-    )
-    asset_paths = [args.four_region_assets / name for name in asset_names]
-    use_assets = not args.recompute_four_region and all(
-        path.is_file() for path in asset_paths
-    )
+    fields = ("clean", "noisy", "amdi", "learned", "amdi_levels", "learned_levels")
+    archive_path = args.four_region_assets / "four_region_fields.npz"
+    panel_images = None
+    use_rgb_panels = False
+    if not args.recompute_four_region:
+        if archive_path.is_file():
+            with np.load(archive_path, allow_pickle=False) as archive:
+                checkpoint_sha = hashlib.sha256(args.checkpoint.read_bytes()).hexdigest()
+                if (archive["clean"].shape == (args.n, args.n)
+                        and int(archive["noise_seed"]) == args.noise_seed
+                        and str(archive["checkpoint_sha256"]) == checkpoint_sha):
+                    panel_images = [archive[key] for key in fields]
+        else:
+            # Accept the display panels used by earlier custom asset directories.
+            paths = [args.four_region_assets / f"four_region_{key}.png" for key in fields]
+            if all(path.is_file() for path in paths):
+                panel_images = [mpimg.imread(path) for path in paths]
+                use_rgb_panels = True
 
-    if use_assets:
-        # These six panels are archived outputs of the selected checkpoint.
-        # Reading them changes only typography, axes, and layout.
-        panel_images = [mpimg.imread(path) for path in asset_paths]
-        maximum_level = 5
+    if panel_images is not None:
+        maximum_level = int(np.log2(args.n))
     else:
         try:
             import torch
@@ -306,7 +311,7 @@ def make_four_region_figure(args, outdir: Path) -> tuple[Path, Path]:
     cax_intensity = fig.add_subplot(grid[:, 0])
     cax_level = fig.add_subplot(grid[:, 6])
 
-    if use_assets:
+    if use_rgb_panels:
         for ax, image in zip(axes, panel_images):
             ax.imshow(
                 image,
@@ -945,6 +950,9 @@ def make_vampyr_figure(summary: dict, outdir: Path) -> tuple[Path, Path]:
 
 
 def parse_args():
+    panels = ROOT / "results/figure_assets"
+    if not (ROOT / "results.zip").is_file() and not panels.is_dir():
+        panels = ROOT / "figure_assets"
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
         "--summary",
@@ -979,8 +987,8 @@ def parse_args():
     parser.add_argument(
         "--four-region-assets",
         type=Path,
-        default=Path("figure_assets"),
-        help="Archived selected-checkpoint panels for style-only regeneration.",
+        default=panels,
+        help="Directory containing the four-region numerical fields and tree depths.",
     )
     parser.add_argument(
         "--recompute-four-region",
@@ -996,6 +1004,10 @@ def parse_args():
 
 def main() -> None:
     args = parse_args()
+    inputs = [args.summary, args.diagnostics_dir, args.control_frontiers, args.baselines, args.transfer_summary]
+    if not args.recompute_four_region:
+        inputs.append(args.four_region_assets)
+    ensure_for_paths(ROOT, *inputs)
     configure_style()
 
     summary = json.loads(args.summary.read_text(encoding="utf-8"))
